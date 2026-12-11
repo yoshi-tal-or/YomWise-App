@@ -9,6 +9,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.view.View
@@ -71,9 +72,16 @@ object Updater {
         small.setTextViewText(R.id.n_title, r(i.title))
         small.setTextViewText(R.id.n_text, r(body.firstOrNull() ?: ""))
         small.setViewVisibility(R.id.n_text, if (body.isEmpty()) View.GONE else View.VISIBLE)
+        val night = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val titleColor = if (night) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
+        val textColor = if (night) 0xFFFFFFFF.toInt() else 0xFF333333.toInt()
+        small.setTextColor(R.id.n_title, titleColor)
+        small.setTextColor(R.id.n_text, textColor)
         val big = RemoteViews(ctx.packageName, if (he) R.layout.notif_big else R.layout.notif_big_ltr)
         big.setTextViewText(R.id.n_title, r(i.title))
         big.setTextViewText(R.id.n_text, body.joinToString("\n") { r(it) })
+        big.setTextColor(R.id.n_title, titleColor)
+        big.setTextColor(R.id.n_text, textColor)
         big.setViewVisibility(R.id.n_text, if (body.isEmpty()) View.GONE else View.VISIBLE)
         val n = Notification.Builder(ctx, CH)
             .setSmallIcon(Icon.createWithBitmap(bmp))
