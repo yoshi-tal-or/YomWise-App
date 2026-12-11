@@ -25,6 +25,62 @@ data class Info(
 )
 
 object Calc {
+    private val SEPHARDI: List<Pair<Regex, String>> = listOf(
+        // months and holidays
+        "\\bTeves\\b" to "Tevet",
+        "\\bNissan\\b" to "Nisan",
+        "\\bSuccos\\b" to "Sukkot",
+        "\\bSuccah\\b" to "Sukkah",
+        "\\bShavuos\\b" to "Shavuot",
+        "\\bShemini Atzeres\\b" to "Shemini Atzeret",
+        "\\bSimchas Torah\\b" to "Simchat Torah",
+        "\\bRosh Hashana\\b" to "Rosh Hashanah",
+        "\\bTishah B'Av\\b" to "Tisha B'Av",
+        "\\bGedalyah\\b" to "Gedaliah",
+        "\\bTu B'Shvat\\b" to "Tu BiShvat",
+        // parshiyot
+        "\\bBereshis\\b" to "Bereshit",
+        "\\bToldos\\b" to "Toldot",
+        "\\bShemos\\b" to "Shemot",
+        "\\bYisro\\b" to "Yitro",
+        "\\bKi Sisa\\b" to "Ki Tisa",
+        "\\bShmini\\b" to "Shemini",
+        "\\bAchrei Mos\\b" to "Acharei Mot",
+        "\\bBechukosai\\b" to "Bechukotai",
+        "\\bNasso\\b" to "Naso",
+        "\\bBeha'?aloscha\\b" to "Beha'alotecha",
+        "\\bSh'?lach\\b" to "Shelach",
+        "\\bChukas\\b" to "Chukat",
+        "\\bMatos\\b" to "Matot",
+        "\\bVaeschanan\\b" to "Vaetchanan",
+        "\\bKi Seitzei\\b" to "Ki Tetzei",
+        "\\bKi Savo\\b" to "Ki Tavo",
+        "\\bVayeilech\\b" to "Vayelech",
+        "\\bVezos Habra?cha\\b" to "Vezot Haberacha",
+        "\\bVezos Haberacha\\b" to "Vezot Haberacha",
+        // masechtot
+        "\\bBerachos\\b" to "Berachot",
+        "\\bShabbos\\b" to "Shabbat",
+        "\\bTaanis\\b" to "Taanit",
+        "\\bYevamos\\b" to "Yevamot",
+        "\\bKesubos\\b" to "Ketubot",
+        "\\bGitin\\b" to "Gittin",
+        "\\bBava Basra\\b" to "Bava Batra",
+        "\\bMakkos\\b" to "Makkot",
+        "\\bShevuos\\b" to "Shevuot",
+        "\\bHorayos\\b" to "Horayot",
+        "\\bMenachos\\b" to "Menachot",
+        "\\bBechoros\\b" to "Bechorot",
+        "\\bKerisos\\b" to "Keritot",
+        "\\bMidos\\b" to "Middot"
+    ).map { Regex(it.first) to it.second }
+
+    private fun sephardi(s: String): String {
+        var r = s
+        for ((rx, to) in SEPHARDI) r = rx.replace(r, to)
+        return r
+    }
+
     private fun ordinal(n: Int): String {
         val suffix = if (n % 100 in 11..13) "th" else when (n % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
         return "$n$suffix"
@@ -39,6 +95,7 @@ object Calc {
 
     fun compute(p: Prefs, now: Date = Date()): Info {
         val he = p.hebrew
+        fun sp(x: String) = if (he) x else sephardi(x)
         val tz = if (p.useDeviceTz) TimeZone.getDefault() else TimeZone.getTimeZone(p.tzId)
         val geo = GeoLocation(p.name, p.lat, p.lon, p.elevation.coerceIn(0.0, 9000.0), tz)
 
@@ -68,7 +125,7 @@ object Calc {
         val dayNum = jc.getJewishDayOfMonth()
         val dayFull = if (he) hdfHe.formatHebrewNumber(dayNum) else dayNum.toString()
         val iconDay = dayFull.replace("\u05F4", "").replace("\u05F3", "").replace("\"", "").replace("'", "")
-        val month = hdf.formatMonth(jc)
+        val month = sp(hdf.formatMonth(jc))
         val yr = jc.getJewishYear()
         val yearStr = if (he) hdfHe.formatHebrewNumber(yr / 1000) + hdfHe.formatHebrewNumber(yr % 1000) else yr.toString()
         val title = if (p.showYear) "$dayFull $month, $yearStr" else "$dayFull $month"
@@ -84,11 +141,11 @@ object Calc {
         while (sat.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY) sat.add(Calendar.DATE, 1)
         val jcSat = JewishCalendar(sat)
         jcSat.setInIsrael(p.israel)
-        val parshaName = hdf.formatParsha(jcSat)
+        val parshaName = sp(hdf.formatParsha(jcSat))
         val parshaBase = if (parshaName.isNotBlank()) {
-            (if (he) "פרשת " else "Parsha ") + parshaName
+            (if (he) "פרשת " else "Parshat ") + parshaName
         } else {
-            val yt = hdf.formatYomTov(jcSat)
+            val yt = sp(hdf.formatYomTov(jcSat))
             if (yt.isNotBlank()) (if (he) "שבת: " else "Shabbat: ") + yt else ""
         }
         val sm = jcSat.getJewishMonth()
@@ -114,7 +171,7 @@ object Calc {
         if (sm != 6 && sd in 23..29) {
             val nx = sat.clone() as Calendar
             nx.add(Calendar.DATE, jcSat.getDaysInJewishMonth() - sd + 1)
-            mevorchim = (if (he) "מברכים " else "Mevorchim ") + hdf.formatMonth(JewishCalendar(nx))
+            mevorchim = (if (he) "מברכים " else "Mevarchim ") + sp(hdf.formatMonth(JewishCalendar(nx)))
         }
         val parsha = listOfNotNull(
             parshaBase.takeIf { it.isNotBlank() },
@@ -131,7 +188,7 @@ object Calc {
             j.setInIsrael(p.israel)
             val parts = mutableListOf<String>()
             val ytName = if (j.getYomTovIndex() != -1) {
-                try { hdf.formatYomTov(j) } catch (e: Exception) { "" }
+                try { sp(hdf.formatYomTov(j)) } catch (e: Exception) { "" }
             } else ""
             val ytIsRc = ytName.contains("חודש") || ytName.contains("chodesh", ignoreCase = true)
             if (ytName.isNotBlank() && !ytIsRc) {
@@ -150,7 +207,7 @@ object Calc {
                     c2.add(Calendar.DATE, 1)
                     JewishCalendar(c2)
                 } else j
-                var rc = (if (he) "ראש חודש " else "Rosh Chodesh ") + hdf.formatMonth(monthCal)
+                var rc = (if (he) "ראש חודש " else "Rosh Chodesh ") + sp(hdf.formatMonth(monthCal))
                 if (dom == 30) {
                     rc += if (he) " (יום א׳)" else " (day 1)"
                 } else {
@@ -176,7 +233,7 @@ object Calc {
         // Daf Yomi (by civil date)
         val daf = try {
             val jcCivil = JewishCalendar(civil)
-            (if (he) "דף יומי: " else "Daf Yomi: ") + hdf.formatDafYomiBavli(YomiCalculator.getDafYomiBavli(jcCivil))
+            (if (he) "דף יומי: " else "Daf Yomi: ") + sp(hdf.formatDafYomiBavli(YomiCalculator.getDafYomiBavli(jcCivil)))
         } catch (e: Exception) { "" }
 
         // Candle lighting / Havdalah for the civil day of the Hebrew date shown
@@ -200,7 +257,7 @@ object Calc {
             (if (he) "עלות השחר" else "Alot") to z.getAlosHashachar(),
             (if (he) "הנץ" else "Sunrise") to z.getSunrise(),
             (if (he) "סוף זמן שמע" else "Sof zman Shema") to z.getSofZmanShmaGRA(),
-            (if (he) "חצות" else "Chatzos") to z.getChatzos(),
+            (if (he) "חצות" else "Chatzot") to z.getChatzos(),
             (if (he) "שקיעה" else "Sunset") to (if (p.elevSunset) z.getSunset() else z.getSeaLevelSunset()),
             (if (he) "צאת הכוכבים" else "Nightfall") to z.getTzaisGeonim8Point5Degrees()
         )

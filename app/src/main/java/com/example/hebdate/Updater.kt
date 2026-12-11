@@ -10,8 +10,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.view.View
@@ -77,17 +75,9 @@ object Updater {
         val big = RemoteViews(ctx.packageName, if (he) R.layout.notif_big else R.layout.notif_big_ltr)
         big.setTextViewText(R.id.n_title, r(i.title))
         big.setTextViewText(R.id.n_text, body.joinToString("\n") { r(it) })
-        if (p.notifText != 0) {
-            val c = if (p.notifText == 1) 0xFFFFFFFF.toInt() else 0xFF1A1A1A.toInt()
-            for (rv in listOf(small, big)) {
-                rv.setTextColor(R.id.n_title, c)
-                rv.setTextColor(R.id.n_text, c)
-            }
-        }
         big.setViewVisibility(R.id.n_text, if (body.isEmpty()) View.GONE else View.VISIBLE)
         val n = Notification.Builder(ctx, CH)
             .setSmallIcon(Icon.createWithBitmap(bmp))
-            .setLargeIcon(largeIcon(ctx))
             .setContentTitle(r(i.title))
             .setContentText(r(body.firstOrNull() ?: ""))
             .setStyle(Notification.DecoratedCustomViewStyle())
@@ -101,11 +91,6 @@ object Updater {
             .setDeleteIntent(del)
             .build()
         nm.notify(1, n)
-    }
-
-    private fun largeIcon(ctx: Context): Bitmap {
-        val src = BitmapFactory.decodeResource(ctx.resources, R.drawable.yw_logo_round)
-        return Bitmap.createScaledBitmap(src, 192, 192, true)
     }
 
     private fun widgets(ctx: Context, p: Prefs, i: Info) {

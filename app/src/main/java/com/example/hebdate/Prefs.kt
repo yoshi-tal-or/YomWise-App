@@ -52,10 +52,6 @@ class Prefs(ctx: Context) {
     var flip: Int
         get() = gi("flip", 0)
         set(v) = si("flip", v)
-    /** 0 = automatic, 1 = always white, 2 = always dark */
-    var notifText: Int
-        get() = gi("notifText", 0)
-        set(v) = si("notifText", v)
     var widgetTap: Boolean
         get() = gb("widgetTap", true)
         set(v) = sb("widgetTap", v)

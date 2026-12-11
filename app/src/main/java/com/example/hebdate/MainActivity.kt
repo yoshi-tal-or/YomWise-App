@@ -280,11 +280,7 @@ class MainActivity : Activity() {
         root.header("Status bar")
         root.check("Show date in status bar", p.notifOn) { p.notifOn = it }
         root.check("Stack month under day in icon", p.stackedIcon) { p.stackedIcon = it }
-        root.spin("Notification text color", listOf("Automatic", "Always white", "Always dark"), p.notifText) { pos ->
-            if (pos != p.notifText) { p.notifText = pos; changed() }
-        }
 
-        // ---- Widget / details ----
         root.header("Widget")
         root.check("Open YomWise when the widget is tapped", p.widgetTap) { p.widgetTap = it }
 
