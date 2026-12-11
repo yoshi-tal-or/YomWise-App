@@ -157,6 +157,8 @@ class MainActivity : Activity() {
         val sv = ScrollView(this)
         sv.addView(root)
         setContentView(sv)
+        window.decorView.setLayoutDirection(View.LAYOUT_DIRECTION_LTR)
+        sv.setLayoutDirection(if (p.hebrew) View.LAYOUT_DIRECTION_RTL else View.LAYOUT_DIRECTION_LTR)
 
         preview = TextView(this)
         preview.textSize = 17f
@@ -269,7 +271,7 @@ class MainActivity : Activity() {
         }
         root.spin("Language", listOf("עברית", "English"), if (p.hebrew) 0 else 1) { pos ->
             val he = pos == 0
-            if (he != p.hebrew) { p.hebrew = he; changed() }
+            if (he != p.hebrew) { p.hebrew = he; changed(); recreate() }
         }
 
         root.check("Show Hebrew year after the month", p.showYear) { p.showYear = it }

@@ -62,13 +62,15 @@ object Updater {
             ctx, 1, Intent(ctx, UpdateReceiver::class.java).setAction(ACTION),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
+        val he = p.hebrew
+        fun r(t: String) = if (he && t.isNotEmpty()) "\u200F" + t else t
         val body = lines(p, i)
         val bmp = IconMaker.make(i.iconDay, i.iconMonth, p.stackedIcon)
         val n = Notification.Builder(ctx, CH)
             .setSmallIcon(Icon.createWithBitmap(bmp))
-            .setContentTitle(i.title)
-            .setContentText(body.firstOrNull() ?: "")
-            .setStyle(Notification.BigTextStyle().bigText(body.joinToString("\n")))
+            .setContentTitle(r(i.title))
+            .setContentText(r(body.firstOrNull() ?: ""))
+            .setStyle(Notification.BigTextStyle().bigText(body.joinToString("\n") { r(it) }))
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)
@@ -81,18 +83,19 @@ object Updater {
 
     private fun widgets(ctx: Context, p: Prefs, i: Info) {
         val mgr = AppWidgetManager.getInstance(ctx)
+        val he = p.hebrew
         val specs = listOf(
-            DateWidget::class.java to R.layout.widget,
-            DateWidget3x2::class.java to R.layout.widget_3x2,
-            DateWidget2x2::class.java to R.layout.widget_2x2,
-            DateWidget4x1::class.java to R.layout.widget_4x1
+            Triple(DateWidget::class.java, if (he) R.layout.widget else R.layout.widget_ltr, false),
+            Triple(DateWidget3x2::class.java, if (he) R.layout.widget_3x2 else R.layout.widget_3x2_ltr, false),
+            Triple(DateWidget2x2::class.java, if (he) R.layout.widget_2x2 else R.layout.widget_2x2_ltr, false),
+            Triple(DateWidget4x1::class.java, if (he) R.layout.widget_4x1 else R.layout.widget_4x1_ltr, true)
         )
-        for ((cls, layout) in specs) {
+        for ((cls, layout, compact) in specs) {
             val ids = mgr.getAppWidgetIds(ComponentName(ctx, cls))
             if (ids.isEmpty()) continue
             val rv = RemoteViews(ctx.packageName, layout)
             rv.setTextViewText(R.id.w_title, i.title)
-            if (layout == R.layout.widget_4x1) {
+            if (compact) {
                 val text = lines(p, i).take(2).joinToString("  ·  ")
                 rv.setTextViewText(R.id.w_compact, text)
                 rv.setViewVisibility(R.id.w_compact, if (text.isBlank()) View.GONE else View.VISIBLE)
